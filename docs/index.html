@@ -317,7 +317,22 @@ $('monthPanel').classList.toggle('change-chart-panel',isPct||isDelta);
 if(isPct||isDelta){if(charts.line){charts.line.destroy();delete charts.line}}
 else {
 const xYears=years,values=xYears.map(y=>byYear.get(y)||0);
-if(page==='m3'){
+if(page==='m1'){
+  // A continuous monthly timeline, independent of the calendar-month filter.
+  const monthlyData=aggregate(true);
+  const totals=collect(monthlyData,r=>r.y+'-'+r.m);
+  const lastReported=rows.filter(r=>r.y>=from&&r.y<=to).reduce((max,r)=>Math.max(max,r.y*12+r.m-1),-1);
+  const periods=[];
+  for(const y of years)for(let m=1;m<=12;m++){
+    if(y*12+m-1<=lastReported)periods.push({y,m,key:y+'-'+m,label:y+'-'+String(m).padStart(2,'0')});
+  }
+  $('lineTitle').textContent='Gästnätter över tiden';
+  $('m1MonthNote').textContent='Linjediagrammet visar samtliga månader i valt årsintervall. Månadsfiltret påverkar övriga diagram och nyckeltal.';
+  chart('line','line',periods.map(p=>p.label),[{label:'Gästnätter',data:periods.map(p=>totals.has(p.key)?totals.get(p.key):null)}],{
+    scales:{x:{ticks:{autoSkip:true,maxTicksLimit:18,maxRotation:45}},y:{beginAtZero:true}},
+    plugins:{tooltip:{callbacks:{title:items=>{const p=periods[items[0].dataIndex];return months[p.m]+' '+p.y}}}}
+  });
+}else if(page==='m3'){
   const monthlyTotals=collect(d,r=>r.y+'-'+r.m);
   const monthLabels=months.slice(1);
   const currentYear=new Date().getFullYear();
