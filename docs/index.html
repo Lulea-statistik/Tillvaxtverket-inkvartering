@@ -93,6 +93,7 @@ button,input,select,textarea,table{font-family:var(--font-body)}
 <footer class="shell">Källa: Tillväxtverket · Bearbetning: Luleå kommun · Sidan är en fristående bearbetning av officiell statistik, inte Tillväxtverkets egen statistikportal.</footer>
 <script>
 const months=['Alla månader','Januari','Februari','Mars','April','Maj','Juni','Juli','Augusti','September','Oktober','November','December'];
+const shortMonths=['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Aug','Sep','Okt','Nov','Dec'];
 const groups={'Europa':'Norge,Finland,Tyskland,Storbritannien,Frankrike,Nederländerna,Polen,Italien,Schweiz,Danmark,Spanien,Belgien,Irland,Österrike,Portugal,Rumänien,Tjeckien,Estland,Lettland,Litauen,Island,Grekland,Ukraina,Ryssland,Kroatien,Slovakien,Slovenien,Serbien,Turkiet,Ungern,Cypern,Malta,Luxemburg,Bulgarien,Albanien,Andorra,Monaco,Bosnien och Hercegovina,Nordmakedonien,Montenegro,Vitryssland,Moldavien,Georgien'.split(','),'Asien':'Kina,Japan,Indien,Iran,Thailand,Filippinerna,Indonesien,Sydkorea,Saudiarabien,Förenade Arabemiraten,Israel,Pakistan,Malaysia,Singapore,Vietnam,Afghanistan,Bangladesh,Nepal,Kazakstan,Taiwan'.split(','),'Nordamerika':'USA,Kanada,Mexiko,Costa Rica,Panama,Kuba'.split(','),'Sydamerika':'Brasilien,Argentina,Chile,Colombia,Peru,Venezuela,Ecuador,Uruguay,Paraguay,Bolivia'.split(','),'Afrika':'Egypten,Marocko,Sydafrika,Nigeria,Eritrea,Kenya,Tunisien,Algeriet,Angola,Etiopien'.split(','),'Oceanien':'Australien,Nya Zeeland,Fiji'.split(',')};
 const classify=c=>Object.entries(groups).find(([_,a])=>a.includes(c))?.[0]||'Övriga / ej klassificerade';
 const fmt=n=>new Intl.NumberFormat('sv-SE',{maximumFractionDigits:0}).format(n);
@@ -329,12 +330,12 @@ if(page==='m1'){
   $('lineTitle').textContent='Gästnätter över tiden';
   $('m1MonthNote').textContent='Linjediagrammet visar samtliga månader i valt årsintervall. Månadsfiltret påverkar övriga diagram och nyckeltal.';
   chart('line','line',periods.map(p=>p.label),[{label:'Gästnätter',data:periods.map(p=>totals.has(p.key)?totals.get(p.key):null)}],{
-    scales:{x:{ticks:{autoSkip:true,maxTicksLimit:18,maxRotation:45}},y:{beginAtZero:true}},
+    scales:{x:{ticks:{autoSkip:true,maxTicksLimit:24,maxRotation:45,callback:function(value){const p=periods[value];return p?[shortMonths[p.m-1],String(p.y)]:''}}},y:{beginAtZero:true}},
     plugins:{tooltip:{callbacks:{title:items=>{const p=periods[items[0].dataIndex];return months[p.m]+' '+p.y}}}}
   });
 }else if(page==='m3'){
   const monthlyTotals=collect(d,r=>r.y+'-'+r.m);
-  const monthLabels=months.slice(1);
+  const monthLabels=shortMonths;
   const currentYear=new Date().getFullYear();
   const yearLines=years.filter(y=>monthLabels.some((_,i)=>monthlyTotals.has(y+'-'+(i+1)))).map(y=>{
     // Same blue hue for all years. Opacity fades with distance from the current calendar year.
@@ -354,7 +355,7 @@ if(page==='m1'){
     return {label:country,data:months.slice(1).map((_,j)=>{const key=country+'|'+(j+1);return monthlyByCountry.has(key)?monthlyByCountry.get(key):null}),borderColor,backgroundColor,borderWidth:1,pointRadius:0,pointHoverRadius:4,fill:true,spanGaps:false,tension:0.14};
   });
   $('lineTitle').textContent='Månadsjämförelse per hemland – staplat areadiagram';
-  chart('line','line',months.slice(1),countryAreas,{interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.parsed.y)+' gästnätter'}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,stacked:true,ticks:{callback:v=>fmt(v)}}}});
+  chart('line','line',shortMonths,countryAreas,{interaction:{mode:'nearest',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.parsed.y)+' gästnätter'}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,stacked:true,ticks:{callback:v=>fmt(v)}}}});
   renderM2Legend(countryAreas);
 }else{
   $('lineTitle').textContent=isPct?'Årlig förändring (%)':isDelta?'Årlig förändring (antal gästnätter)':isMonths?'Gästnätter över tiden':'Gästnätter per år';
@@ -396,7 +397,7 @@ if(page==='m1'){
 }
 if(isPct||isDelta){renderChangePanels(d,years,month,isPct)}else{
 const barLimit=+$('topFilter').value||12,barCountries=byCountry.slice(0,barLimit);$('countryBarChart').style.height=Math.max(430,barCountries.length*30+60)+'px';$('barTitle').textContent='Största hemländerna';chart('bar','bar',barCountries.map(x=>x[0]),[{label:'Gästnätter',data:barCountries.map(x=>x[1]),backgroundColor:barCountries.map((_,i)=>i<3?'#a93752':'#c27486'),maxBarThickness:18}],{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{callback:v=>fmt(v)}},y:{grid:{display:false}}}});
-$('monthTitle').textContent='Fördelning över kalenderåret';chart('monthly','bar',months.slice(1),[{label:'Gästnätter',data:Array.from({length:12},(_,i)=>byMonth.get(i+1)||0),backgroundColor:'#ae4059',maxBarThickness:35}]);
+$('monthTitle').textContent='Fördelning över kalenderåret';chart('monthly','bar',shortMonths,[{label:'Gästnätter',data:Array.from({length:12},(_,i)=>byMonth.get(i+1)||0),backgroundColor:'#ae4059',maxBarThickness:35}]);
 }
 $('tbody').innerHTML=years.map((y,i)=>{let v=byYear.get(y)||0,prev=byYear.get(y-1),diff=prev>0?perc((v/prev-1)*100):'—';return '<tr><td>'+y+(fullYear(y,rows)?'':' · delår')+'</td><td>'+fmt(v)+'</td><td>'+(fullYear(y,rows)&&fullYear(y-1,rows)?diff:'—')+'</td></tr>'}).join('');
 }
