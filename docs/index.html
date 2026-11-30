@@ -64,7 +64,7 @@ button,input,select,textarea,table{font-family:var(--font-body)}
 <div id="status" class="loading">Läser in statistik …</div>
 <section id="content" class="hidden">
 <div class="notice" id="quality"></div>
-<div class="kpis"><div class="kpi"><small>Gästnätter i urvalet</small><strong id="total">—</strong><span id="totalShare">Andel av samtliga gästnätter under vald period: —</span></div><div class="kpi"><small>Förändring månad över månad</small><strong id="latest">—</strong><span id="latestCount"></span></div><div class="kpi"><small>Förändring år över år</small><strong id="change">—</strong><span id="changeDetail"></span></div><div class="kpi"><small>Hemländer i urvalet</small><strong id="numCountries">—</strong><span>Med registrerade gästnätter</span></div></div>
+<div class="kpis"><div class="kpi"><small>Gästnätter i urvalet</small><strong id="total">—</strong><span id="totalShare">Andel av samtliga gästnätter under vald period: —</span></div><div class="kpi"><small>Förändring månad över månad</small><strong id="latest">—</strong><span id="latestCount"></span></div><div class="kpi"><small>Förändring år över år</small><strong id="change">—</strong><span id="changeDetail"></span></div><div class="kpi"><small>Förändring valt årsintervall</small><strong id="periodChange">—</strong><span id="periodChangeDetail"></span></div></div>
 <div id="pageTitle"><h2>Översikt</h2></div>
 <div class="grid"><article class="panel wide hidden" id="multiYearPanel">
   <h3>Hemländernas utveckling – flödesdiagram</h3>
@@ -319,6 +319,23 @@ function renderPeriodComparisons(from,to,month){
   };
   compare(1,'latest','latestCount');compare(12,'change','changeDetail');
 }
+function renderSelectedPeriodChange(data,from,to,month){
+  const firstMonths=new Set(rows.filter(r=>r.y===from).map(r=>r.m));
+  const lastMonths=new Set(rows.filter(r=>r.y===to).map(r=>r.m));
+  const common=[...firstMonths].filter(m=>lastMonths.has(m)&&(!month||m===month)).sort((a,b)=>a-b);
+  const label=month?shortMonths[month-1]+' '+from+' → '+shortMonths[month-1]+' '+to:from+' → '+to+' · '+common.length+' gemensamma månader';
+  const showMissing=message=>{$('periodChange').textContent='—';$('periodChangeDetail').textContent=label+' · '+message};
+  if(from===to){showMissing('Välj två olika år');return}
+  if(!common.length){showMissing('Jämförbara månader saknas');return}
+  const values=new Map();
+  for(const r of data){if((r.y===from||r.y===to)&&common.includes(r.m)){const k=r.y+'-'+r.m;values.set(k,(values.get(k)||0)+r.n)}}
+  if(common.some(m=>!values.has(from+'-'+m)||!values.has(to+'-'+m))){showMissing('Uppgifter saknas i urvalet');return}
+  const before=common.reduce((sum,m)=>sum+values.get(from+'-'+m),0);
+  const now=common.reduce((sum,m)=>sum+values.get(to+'-'+m),0);
+  const delta=now-before;
+  $('periodChange').textContent=before>0?perc(100*delta/before):'—';
+  $('periodChangeDetail').textContent=label+' · '+(delta>0?'+':'')+fmt(delta)+' gästnätter'+(before===0?' (noll i basperioden)':'');
+}
 function draw(){if(!rows.length)return;if(!countryAllowed($('country').value))$('country').value=defaultCountryForPage();Array.from($('country').options).forEach(option=>option.disabled=!countryAllowed(option.value));syncCountryPicker();const allMonthsRequired=['m2','m3','season'].includes(page)||(page==='map'&&$('mapView').value==='summer');if(allMonthsRequired)$('month').value='0';$('month').disabled=allMonthsRequired;$('m3LineNote').classList.toggle('hidden',page!=='m3');$('m2AreaNote').classList.toggle('hidden',page!=='m2');$('m2Legend').classList.toggle('hidden',page!=='m2');$('m1MonthNote').classList.toggle('hidden',page!=='m1');$('partialYearNote').classList.add('hidden');$('changeBarNote').classList.toggle('hidden',!['pct','delta'].includes(page));$('changeLineNote').classList.toggle('hidden',!['pct','delta'].includes(page));if(page==='m1')$('m1MonthNote').textContent='Förvald månad: '+months[+$('month').value]+'. Utgår från den senaste tillgängliga perioden för valt hemland och årsintervall.';$('linePanel').classList.toggle('m3',page==='m3');$('linePanel').classList.toggle('m2',page==='m2');const d=aggregate(),from=+$('from').value,to=+$('to').value,month=+$('month').value,years=Array.from({length:Math.max(0,to-from+1)},(_,i)=>from+i),byYear=collect(d,r=>r.y),byCountry=Array.from(collect(d,r=>r.c)).sort((a,b)=>b[1]-a[1]),byMonth=collect(d,r=>r.m),complete=years.filter(y=>fullYear(y,rows));const change=complete.length>1&&byYear.get(complete[0])>0?100*((byYear.get(complete.at(-1))||0)/(byYear.get(complete[0]))-1):NaN;
 const selectedGuestNights=d.reduce((total,r)=>total+r.n,0);
 // The denominator reflects the same years/month, but deliberately ignores
@@ -327,7 +344,7 @@ const periodGuestNights=rows.reduce((total,r)=>total+(r.y>=from&&r.y<=to&&(!mont
 const share=periodGuestNights>0?100*selectedGuestNights/periodGuestNights:NaN;
 const shareFmt=new Intl.NumberFormat('sv-SE',{minimumFractionDigits:1,maximumFractionDigits:share>0&&share<0.1?2:1});
 $('totalShare').textContent='Andel av alla gästnätter i perioden: '+(Number.isFinite(share)?shareFmt.format(share)+' %':'—');
-$('total').textContent=fmt(selectedGuestNights);renderPeriodComparisons(from,to,month);$('numCountries').textContent=fmt(new Set(d.filter(r=>r.n>0).map(r=>r.c)).size);
+$('total').textContent=fmt(selectedGuestNights);renderPeriodComparisons(from,to,month);renderSelectedPeriodChange(d,from,to,month);
 $('quality').textContent='Månatlig statistik, senaste perioden kan vara preliminär. '+$('from').value+'–'+$('to').value+'.';
 const titles={start:'Översikt',years:'Över flera år',pct:'Procentuell utveckling',delta:'Antalsutveckling',m1:'Månad 1 – säsong',m2:'Månad 2 – månadsjämförelse',m3:'Månad 3 – samma månad över tid',season:'Säsong',map:'Karta',method:'Metod & data'};$('pageTitle').innerHTML='<h2>'+titles[page]+'</h2>';$('pageTitle').classList.toggle('hidden',page==='map');if(page==='map')$('mapTitle').textContent=mapHeading();
 const isPct=page==='pct',isDelta=page==='delta',isMonths=['m1','m2','m3'].includes(page);
