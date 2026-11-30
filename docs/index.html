@@ -52,6 +52,9 @@ button,input,select,textarea,table{font-family:var(--font-body)}
 @media(max-width:760px){.multi-mix-chart{height:360px}}
 /* Egen blågrön färg för Antalsutveckling, övriga vyer oförändrade. */
 .nav button.active[data-page="delta"]{background:#087d89;color:#fff;border-color:#087d89}
+#barPanel.change-chart-panel .country-bar-scroll{max-height:545px}
+#monthPanel.change-chart-panel .chart.tall{height:530px}
+@media(max-width:760px){#barPanel.change-chart-panel .country-bar-scroll{max-height:600px}}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head><body>
 <header><small>LULEÅ KOMMUN · BESÖKSNÄRING</small><h1>Gästnätter efter hemland<span id="headerLatestData" class="header-latest-data" aria-live="polite"></span></h1><p>Interaktiv inkvarteringsstatistik · utländska gästnätter · Luleå kommun</p></header>
 <main class="shell">
@@ -307,6 +310,9 @@ const titles={start:'Översikt',years:'Över flera år',pct:'Procentuell utveckl
 const isPct=page==='pct',isDelta=page==='delta',isMonths=['m1','m2','m3'].includes(page);
 $('methodPanel').classList.toggle('hidden',page!=='method');$('mapPanel').classList.toggle('hidden',page!=='map');$('seasonPanel').classList.toggle('hidden',page!=='season');['linePanel','barPanel','monthPanel','tablePanel'].forEach(id=>$(id).classList.toggle('hidden',['method','map','season','years'].includes(page)));['multiYearPanel','multiMixPanel','multiChangesPanel'].forEach(id=>$(id).classList.toggle('hidden',page!=='years'));if(page==='map'){renderMap(d);return}if(page==='season'){renderSeason();return}if(page==='years'){renderMultiYears(d);return}if(page==='method')return;
 $('linePanel').classList.toggle('hidden',isPct||isDelta);
+$('tablePanel').classList.toggle('hidden',isPct||isDelta);
+$('barPanel').classList.toggle('change-chart-panel',isPct||isDelta);
+$('monthPanel').classList.toggle('change-chart-panel',isPct||isDelta);
 if(isPct||isDelta){if(charts.line){charts.line.destroy();delete charts.line}}
 else {
 const xYears=years,values=xYears.map(y=>byYear.get(y)||0);
@@ -420,7 +426,7 @@ function renderChangePanels(data,years,month,isPct){
   $('changeLineNote').textContent=comparable.length
     ?'Årsutveckling '+first+'–'+last+' för upp till sex största hemländerna i urvalet. '+(isPct?'Andelen beräknas mot samtliga registrerade gästnätter i kommunen, inklusive Sverige.':'Visar antal gästnätter per år.')+(month?' Endast '+months[month].toLocaleLowerCase('sv-SE')+' visas i respektive år.':' Ofullständiga kalenderår är uteslutna.')
     :'Inga jämförbara årsuppgifter inom valt intervall.';
-  $('countryBarChart').style.height=Math.max(430,changes.length*32+80)+'px';
+  $('countryBarChart').style.height=(Math.max(430,changes.length*32+80)+100)+'px';
   chart('bar','bar',changes.map(r=>r.country),[{
     label:isPct?'Andelsförändring (procentenheter)':'Förändring (gästnätter)',
     data:changes.map(r=>r.delta),
