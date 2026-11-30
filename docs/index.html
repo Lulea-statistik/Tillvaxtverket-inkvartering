@@ -104,9 +104,10 @@ function syncCountryPicker(){
   $('countryTriggerText').textContent=selected?selected.textContent:'Alla länder';
   if(!$('countryPanel').hidden)renderCountryOptions();
 }
+function countryAllowed(value){return page!=='years'||value===''||value==='__EX_SWE__'}
 function renderCountryOptions(){
   const needle=normalise($('countrySearch').value);
-  const choices=Array.from($('country').options).filter(option=>normalise(option.textContent).includes(needle));
+  const choices=Array.from($('country').options).filter(option=>countryAllowed(option.value)&&normalise(option.textContent).includes(needle));
   const list=$('countryOptions');list.replaceChildren();
   choices.forEach((option,i)=>{
     const button=document.createElement('button');
@@ -136,6 +137,7 @@ function closeCountryPicker(restoreFocus=false){
   if(restoreFocus)$('countryTrigger').focus();
 }
 function selectCountry(value){
+  if(!countryAllowed(value))return;
   $('country').value=value;
   syncCountryPicker();
   closeCountryPicker();
@@ -259,7 +261,7 @@ function chart(id,type,labels,datasets,extra={}){
     }:{
       borderColor:palette[i%palette.length],
       backgroundColor:palette[i%palette.length]+'24',
-      borderWidth:2.6,fill:false,spanGaps:false,tension:.24,
+      borderWidth:type==='line'&&datasets.length===1&&['start','m1'].includes(page)?4.6:2.6,fill:false,spanGaps:false,tension:.24,
       pointRadius:labels.length>24?0:2.3,pointHoverRadius:5,pointHitRadius:12,
       pointBorderWidth:1.8,pointBorderColor:d.borderColor||palette[i%palette.length],
       pointBackgroundColor:'#fff',borderCapStyle:'round',borderJoinStyle:'round'
@@ -289,7 +291,7 @@ function aggregate(ignoreMonth=false,completeYearsOnly=false){
 function latestMonthInSelection(){const candidates=aggregate(true);const latest=candidates.reduce((last,r)=>Math.max(last,r.y*12+r.m),-1);return latest<0?'0':String((latest-1)%12+1)}
 function renderM2Legend(datasets){const host=$('m2Legend');host.replaceChildren();datasets.forEach((ds,i)=>{const button=document.createElement('button');button.type='button';button.className='m2-legend-item';button.setAttribute('aria-pressed','true');const swatch=document.createElement('span');swatch.className='m2-swatch';swatch.style.backgroundColor=ds.borderColor;const label=document.createElement('span');label.textContent=ds.label;button.append(swatch,label);button.onclick=()=>{const ch=charts.line;if(!ch)return;const visible=ch.isDatasetVisible(i);ch.setDatasetVisibility(i,!visible);ch.update();button.setAttribute('aria-pressed',String(!visible))};host.append(button)});if(!datasets.length)host.textContent='Inga hemlandsuppgifter i urvalet.'}
 function mapHeading(){const from=$('from').value,to=$('to').value,month=+$('month').value;const years=from===to?from:from+'–'+to;return 'Gästnätter i Luleå efter besökarnas hemland – '+years+(month?' – '+months[month]:' – Alla månader')}
-function draw(){if(!rows.length)return;if(['m2','m3','season'].includes(page))$('month').value='0';$('month').disabled=['m2','m3','season'].includes(page);$('m3LineNote').classList.toggle('hidden',page!=='m3');$('m2AreaNote').classList.toggle('hidden',page!=='m2');$('m2Legend').classList.toggle('hidden',page!=='m2');$('m1MonthNote').classList.toggle('hidden',page!=='m1');$('partialYearNote').classList.add('hidden');$('changeBarNote').classList.toggle('hidden',!['pct','delta'].includes(page));$('changeLineNote').classList.toggle('hidden',!['pct','delta'].includes(page));if(page==='m1')$('m1MonthNote').textContent='Förvald månad: '+months[+$('month').value]+'. Utgår från den senaste tillgängliga perioden för valt hemland och årsintervall.';$('linePanel').classList.toggle('m3',page==='m3');$('linePanel').classList.toggle('m2',page==='m2');const d=aggregate(),from=+$('from').value,to=+$('to').value,month=+$('month').value,years=Array.from({length:Math.max(0,to-from+1)},(_,i)=>from+i),byYear=collect(d,r=>r.y),byCountry=Array.from(collect(d,r=>r.c)).sort((a,b)=>b[1]-a[1]),byMonth=collect(d,r=>r.m),complete=years.filter(y=>fullYear(y,rows));const change=complete.length>1&&byYear.get(complete[0])>0?100*((byYear.get(complete.at(-1))||0)/(byYear.get(complete[0]))-1):NaN;
+function draw(){if(!rows.length)return;if(!countryAllowed($('country').value))$('country').value='__EX_SWE__';Array.from($('country').options).forEach(option=>option.disabled=!countryAllowed(option.value));syncCountryPicker();if(['m2','m3','season'].includes(page))$('month').value='0';$('month').disabled=['m2','m3','season'].includes(page);$('m3LineNote').classList.toggle('hidden',page!=='m3');$('m2AreaNote').classList.toggle('hidden',page!=='m2');$('m2Legend').classList.toggle('hidden',page!=='m2');$('m1MonthNote').classList.toggle('hidden',page!=='m1');$('partialYearNote').classList.add('hidden');$('changeBarNote').classList.toggle('hidden',!['pct','delta'].includes(page));$('changeLineNote').classList.toggle('hidden',!['pct','delta'].includes(page));if(page==='m1')$('m1MonthNote').textContent='Förvald månad: '+months[+$('month').value]+'. Utgår från den senaste tillgängliga perioden för valt hemland och årsintervall.';$('linePanel').classList.toggle('m3',page==='m3');$('linePanel').classList.toggle('m2',page==='m2');const d=aggregate(),from=+$('from').value,to=+$('to').value,month=+$('month').value,years=Array.from({length:Math.max(0,to-from+1)},(_,i)=>from+i),byYear=collect(d,r=>r.y),byCountry=Array.from(collect(d,r=>r.c)).sort((a,b)=>b[1]-a[1]),byMonth=collect(d,r=>r.m),complete=years.filter(y=>fullYear(y,rows));const change=complete.length>1&&byYear.get(complete[0])>0?100*((byYear.get(complete.at(-1))||0)/(byYear.get(complete[0]))-1):NaN;
 const selectedGuestNights=d.reduce((total,r)=>total+r.n,0);
 // The denominator reflects the same years/month, but deliberately ignores
 // Hemland, världsdel and Topp filters so the share has a stable total.
