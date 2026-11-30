@@ -52,9 +52,10 @@ button,input,select,textarea,table{font-family:var(--font-body)}
 @media(max-width:760px){.multi-mix-chart{height:360px}}
 /* Egen blågrön färg för Antalsutveckling, övriga vyer oförändrade. */
 .nav button.active[data-page="delta"]{background:#087d89;color:#fff;border-color:#087d89}
-#barPanel.change-chart-panel .country-bar-scroll{max-height:545px}
-#monthPanel.change-chart-panel .chart.tall{height:530px}
-@media(max-width:760px){#barPanel.change-chart-panel .country-bar-scroll{max-height:600px}}
+#barPanel.change-chart-panel,#monthPanel.change-chart-panel{display:flex;flex-direction:column;--change-chart-height:580px}
+#barPanel.change-chart-panel .country-bar-scroll{max-height:none;overflow:visible;padding:0;margin-top:auto}
+#barPanel.change-chart-panel #countryBarChart,#monthPanel.change-chart-panel .chart.tall{height:var(--change-chart-height);flex:none}
+#monthPanel.change-chart-panel .chart.tall{margin-top:auto}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script></head><body>
 <header><small>LULEÅ KOMMUN · BESÖKSNÄRING</small><h1>Gästnätter efter hemland<span id="headerLatestData" class="header-latest-data" aria-live="polite"></span></h1><p>Interaktiv inkvarteringsstatistik · utländska gästnätter · Luleå kommun</p></header>
 <main class="shell">
@@ -426,7 +427,7 @@ function renderChangePanels(data,years,month,isPct){
   $('changeLineNote').textContent=comparable.length
     ?'Årsutveckling '+first+'–'+last+' för upp till sex största hemländerna i urvalet. '+(isPct?'Andelen beräknas mot samtliga registrerade gästnätter i kommunen, inklusive Sverige.':'Visar antal gästnätter per år.')+(month?' Endast '+months[month].toLocaleLowerCase('sv-SE')+' visas i respektive år.':' Ofullständiga kalenderår är uteslutna.')
     :'Inga jämförbara årsuppgifter inom valt intervall.';
-  $('countryBarChart').style.height=(Math.max(430,changes.length*32+80)+100)+'px';
+  $('countryBarChart').style.removeProperty('height');
   chart('bar','bar',changes.map(r=>r.country),[{
     label:isPct?'Andelsförändring (procentenheter)':'Förändring (gästnätter)',
     data:changes.map(r=>r.delta),
