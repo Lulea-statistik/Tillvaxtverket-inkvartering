@@ -726,21 +726,20 @@ function renderSeason(){
     :'Inga hela kalenderår inom valt intervall. Välj ett bredare årsintervall.';
   // One horizontal bar for every country, including countries with a zero share.
   const ordered=[...countries].sort((a,b)=>b.percent-a.percent||a.country.localeCompare(b.country,'sv'));
-  const minShare=ordered.length?ordered.at(-1).percent:0;
-  const maxShare=ordered.length?ordered[0].percent:100;
+  // Absolute colour scale: 0% grey (#9ca3af), 100% green (#16803d).
   const barColors=ordered.map(e=>{
-    const relativeShare=maxShare>minShare?(e.percent-minShare)/(maxShare-minShare):1;
-    const opacity=0.5+0.5*relativeShare;
-    return 'rgba(43,106,145,'+opacity.toFixed(3)+')';
+    const t=Math.max(0,Math.min(1,e.percent/100));
+    const rgb=[156,163,175].map((v,i)=>Math.round(v+([22,128,61][i]-v)*t));
+    return 'rgb('+rgb.join(',')+')';
   });
   const plot=$('seasonChartSize');
   plot.style.height=Math.max(340,ordered.length*29+72)+'px';
-  $('seasonChartNote').textContent='Alla '+fmt(countries.length)+' hemländer visas, sorterade från högsta till lägsta sommarandel. Varje stapel motsvarar ett land på en fast skala från 0 till 100 %. Staplarnas blå färg går från 50 % opacitet för lägsta sommarandel till 100 % för högsta. Rulla i diagrammet för att se alla.';
+  $('seasonChartNote').textContent='Alla '+fmt(countries.length)+' hemländer visas, sorterade från högsta till lägsta sommarandel. Varje stapel motsvarar ett land på en fast skala från 0 till 100 %. Staplarnas färg följer en fast skala från grått vid 0 % till grönt vid 100 %. Rulla i diagrammet för att se alla.';
   chart('seasonChart','bar',ordered.map(e=>e.country),[{
     label:'Sommarandel (%)',
     data:ordered.map(e=>e.percent),
     backgroundColor:barColors,
-    borderColor:'#205677',
+    borderColor:barColors,
     borderWidth:0,
     borderRadius:4,
     borderSkipped:false,
